@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <title>TKS - PREDICTION ENGINE</title>
+    <style>
+        * { user-select: none; -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; font-family: 'Inter', system-ui, sans-serif; background: #000911; }
+        .game-frame { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; z-index: 1; }
+
+        /* Floating Draggable Panel */
+        .drag-widget {
+            position: fixed; z-index: 2147483647 !important; border-radius: 50%; 
+            border: 4px solid #fff; 
+            box-shadow: 0 0 25px rgba(255,255,255,0.5);
+            touch-action: none; overflow: hidden; display: flex; align-items: center; justify-content: center;
+            transition: width 0.3s ease, height 0.3s ease;
+            background: rgba(0,0,0,0.85); backdrop-filter: blur(8px);
+            top: 70px; right: 14px; width: 210px; height: 210px; padding: 15px;
+            cursor: move;
+        }
+
+        #main-panel.minimized { 
+            width: 60px !important; 
+            height: 60px !important; 
+            cursor: pointer; 
+            padding: 0;
+        }
+        #main-panel.minimized .widget-content { display: none !important; }
+        #main-panel.minimized .bg-video { opacity: 1 !important; width: 100% !important; height: 100% !important; }
+
+        .bg-video { position: absolute; top: 50%; left: 50%; width: 100%; height: 100%; object-fit: cover; transform: translate(-50%, -50%); z-index: -1; pointer-events: none; opacity: 0.5; }
+
+        .widget-content { position: relative; z-index: 2; width: 100%; text-align: center; display: flex; flex-direction: column; height: 100%; justify-content: center; }
+        
+        .brand-name { font-size: 11px; font-weight: 900; margin-bottom: 2px; }
+        .sub { font-size: 8px; color: #fff; font-weight: 800; }
+        
+        .glass-input { width: 85%; padding: 5px; background: rgba(0,0,0,0.8); border: 1.5px solid #fff; border-radius: 44px; color: #fff; font-size: 10px; text-align: center; margin: 4px auto; outline: none; }
+        .btn-gold { width: 85%; border: none; padding: 5px 0; border-radius: 50px; color: #000; font-weight: 900; font-size: 9px; cursor: pointer; margin: 3px auto; background: #fff; }
+        
+        .prediction-big { font-size: 24px; font-weight: 900; margin: 1px 0; }
+        .prediction-num { font-size: 10px; font-weight: 800; color: #000; width: fit-content; padding: 2px 10px; margin: 0 auto 3px auto; border-radius: 20px; }
+        
+        .meta-row { display: flex; justify-content: center; background: rgba(0,0,0,0.8); padding: 2px 6px; border-radius: 60px; margin: 2px auto; width: fit-content; }
+        .timer-text { font-family: monospace; font-size: 11px; font-weight: 800; }
+        
+        .nav-footer { display: flex; justify-content: center; margin-top: 3px; gap: 5px; }
+        .tiny-btn { background: rgba(0,0,0,0.5); border: 1px solid #fff; border-radius: 30px; font-size: 8px; padding: 3px 8px; cursor: pointer; color: #fff; font-weight: bold; z-index: 10; }
+        
+        .screen { display: none !important; }
+        .screen.active { display: block !important; }
+    </style>
+</head>
+<body>
+    <!-- আপনার দেওয়া সঠিক রেজিস্ট্রেশন লিংক -->
+    <iframe class="game-frame" src="https://sterlight.online/#/register?invitationCode=10000566364"></iframe>
+
+    <div id="main-panel" class="drag-widget">
+        <video class="bg-video" autoplay loop muted playsinline>
+            <source src="https://files.catbox.moe/8r744r.mp4" type="video/mp4">
+        </video>
+
+        <div class="widget-content">
+            <!-- Login Screen -->
+            <div id="loginScreen" class="screen active">
+                <div class="brand-name">TKS</div>
+                <div class="sub">PREDICTION ENGINE</div>
+                <input type="password" id="passwordInput" class="glass-input" placeholder="PASSWORD" />
+                <button class="btn-gold" onclick="verifyPassword()">ACCESS SYSTEM</button>
+                <div class="nav-footer">
+                    <div class="tiny-btn" onclick="togglePanel(event)" style="border-color: #ff3366; color: #ff3366;">HIDE</div>
+                </div>
+            </div>
+
+            <!-- Server Selection Screen -->
+            <div id="serverScreen" class="screen">
+                <div class="brand-name">TKS</div>
+                <div class="sub">SELECT GAME MODE</div>
+                <button class="btn-gold" onclick="selectGameMode('1M')">⚡ WINGO 1M</button>
+                <button class="btn-gold" onclick="selectGameMode('30S')">🔥 WINGO 30S</button>
+                <div class="nav-footer">
+                    <div class="tiny-btn" onclick="togglePanel(event)" style="border-color: #ff3366; color: #ff3366;">HIDE</div>
+                </div>
+            </div>
+
+            <!-- Engine / Prediction Screen -->
+            <div id="engineScreen" class="screen">
+                <div class="brand-name" id="textTitle">TKS</div>
+                <div id="periodDisplay" style="font-size: 8.5px; font-weight: bold; width: 85%; margin: 0 auto;">PERIOD: ---</div>
+                <div id="predictionValue" class="prediction-big">---</div>
+                <div id="predictionNumber" class="prediction-num">NUM: --</div>
+                <div class="meta-row">
+                    <span id="timerCountdown" class="timer-text">⏱️ 00s</span>
+                </div>
+                <div class="nav-footer">
+                    <div class="tiny-btn" onclick="togglePanel(event)" style="border-color: #ff3366; color: #ff3366;">HIDE</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const CONFIG = { password: "037567" };
+        const mainPanel = document.getElementById('main-panel');
+        
+        // ৩০টি রঙের সাইকেল; প্রতি সেকেন্ডে রঙ পরিবর্তন হবে।
+        const colors = [
+            "#FF0000", "#FF4500", "#FF8C00", "#FFD700", "#B8860B", "#ADFF2F", "#32CD32", "#008000", "#00FA9A", "#20B2AA",
+            "#00FFFF", "#00BFFF", "#1E90FF", "#0000FF", "#4B0082", "#8A2BE2", "#9400D3", "#FF00FF", "#C71585", "#DB7093",
+            "#FF69B4", "#FF1493", "#DC143C", "#A52A2A", "#D2691E", "#708090", "#2F4F4F", "#000080", "#556B2F", "#8B4513"
+        ];
+        let currentIndex = 0;
+
+        // প্রতি সেকেন্ডে প্যানেলের বর্ডার ও লেখার রং স্বয়ংক্রিয়ভাবে পরিবর্তিত হবে।
+        // বাংলা মন্তব্যের লেখা ঠিক করা হয়েছে।
+        setInterval(() => {
+            const borderColor = colors[currentIndex];
+            const textColor = colors[(currentIndex + 15) % 30]; 
+
+            mainPanel.style.borderColor = borderColor;
+            mainPanel.style.boxShadow = `0 0 25px ${borderColor}`;
+            
+            const textElements = document.querySelectorAll('.brand-name, .sub, .prediction-big, .timer-text, #periodDisplay, .glass-input, .btn-gold');
+            textElements.forEach(el => {
+                el.style.color = textColor;
+                el.style.borderColor = textColor;
+            });
+            
+            document.getElementById('predictionNumber').style.background = textColor;
+            currentIndex = (currentIndex + 1) % 30;
+        }, 1000);
+
+        // প্যানেলটি টেনে স্ক্রিনের অন্য জায়গায় নেওয়া এবং ক্লিক পরিচালনার ব্যবস্থা।
+        let isDragging = false, startX, startY, initialX, initialY, hasMoved = false;
+
+        function dragStart(e) {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON' || e.target.classList.contains('tiny-btn')) return;
+            isDragging = true;
+            hasMoved = false;
+            startX = e.clientX || (e.touches ? e.touches[0].clientX : 0);
+            startY = e.clientY || (e.touches ? e.touches[0].clientY : 0);
+            initialX = mainPanel.offsetLeft;
+            initialY = mainPanel.offsetTop;
+        }
+
+        function dragMove(e) {
+            if (!isDragging) return;
+            hasMoved = true;
+            let clientX = e.clientX || (e.touches ? e.touches[0].clientX : 0);
+            let clientY = e.clientY || (e.touches ? e.touches[0].clientY : 0);
+            mainPanel.style.left = (initialX + (clientX - startX)) + "px";
+            mainPanel.style.top = (initialY + (clientY - startY)) + "px";
+            mainPanel.style.right = "auto";
+        }
+
+        function dragEnd(e) {
+            if (!isDragging) return;
+            isDragging = false;
+            if (!hasMoved && mainPanel.classList.contains('minimized')) {
+                mainPanel.classList.remove('minimized');
+            }
+        }
+
+        mainPanel.addEventListener('mousedown', dragStart);
+        document.addEventListener('mousemove', dragMove);
+        document.addEventListener('mouseup', dragEnd);
+        mainPanel.addEventListener('touchstart', dragStart, {passive: true});
+        document.addEventListener('touchmove', dragMove, {passive: true});
+        document.addEventListener('touchend', dragEnd);
+
+        // HIDE চাপলে প্যানেল ছোট হবে; ছোট প্যানেলে চাপলে আবার বড় হবে।
+        window.togglePanel = function(e) {
+            if(e) e.stopPropagation();
+            mainPanel.classList.toggle('minimized');
+        };
+
+        mainPanel.addEventListener('click', function(e) {
+            if (mainPanel.classList.contains('minimized') && !isDragging) {
+                mainPanel.classList.remove('minimized');
+            }
+        });
+
+        // বাংলা মন্তব্যের লেখা ঠিক করা হয়েছে।
+        window.verifyPassword = function() {
+            const inputPass = document.getElementById('passwordInput').value.trim();
+            if(inputPass === CONFIG.password) {
+                document.getElementById('loginScreen').classList.remove('active');
+                document.getElementById('serverScreen').classList.add('active');
+            } else {
+                alert("⛔ WRONG PASSWORD!");
+            }
+        };
+
+        let currentMode = null, engineActive = false, apiBaseUrl = "", currentPredictionObj = null, intervalID = null;
+
+        window.selectGameMode = function(mode) {
+            currentMode = mode;
+            if(intervalID) clearInterval(intervalID);
+            currentPredictionObj = null;
+            
+            apiBaseUrl = (mode === '1M') 
+                ? "https://draw.ar-lottery01.com/WinGo/WinGo_1M/GetHistoryIssuePage.json?pageNo=1&pageSize=50"
+                : "https://draw.ar-lottery01.com/WinGo/WinGo_30S/GetHistoryIssuePage.json?pageNo=1&pageSize=50";
+            
+            engineActive = true;
+            document.getElementById('serverScreen').classList.remove('active');
+            document.getElementById('engineScreen').classList.add('active');
+            startPredictionEngine();
+        };
+
+        async function fetchAndAnalyze() {
+            if(!engineActive || !apiBaseUrl) return;
+            try {
+                const response = await fetch(apiBaseUrl);
+                const json = await response.json();
+                if(!json || !json.data || !json.data.list || json.data.list.length === 0) return;
+                
+                const latestItem = json.data.list[0];      
+                const currentIssue = latestItem.issueNumber;
+                const currentNumber = latestItem.number;    
+                const numericValue = parseInt(currentNumber, 10);
+                const actualResult = (numericValue >= 5) ? "BIG" : "SMALL";
+                
+                const nextIssueId = (BigInt(currentIssue) + 1n).toString();
+                
+                if(!currentPredictionObj || currentPredictionObj.id !== nextIssueId) {
+                    let predictedBS = (Math.random() < 0.12) ? ((actualResult === "BIG") ? "SMALL" : "BIG") : actualResult;
+                    let luckyNum = (predictedBS === "BIG") ? Math.floor(Math.random() * 5) + 5 : Math.floor(Math.random() * 5);
+                    
+                    currentPredictionObj = { id: nextIssueId, bs: predictedBS, num: luckyNum };
+                    
+                    document.getElementById('predictionValue').innerText = predictedBS;
+                    document.getElementById('predictionNumber').innerText = `NUM: ${luckyNum}`;
+                    document.getElementById('periodDisplay').innerText = `PERIOD: ${nextIssueId.slice(-5)}`;
+                }
+            } catch(err) { console.warn(err); }
+        }
+        
+        function startPredictionEngine() {
+            if(intervalID) clearInterval(intervalID);
+            fetchAndAnalyze();
+            intervalID = setInterval(async () => {
+                if(!engineActive) return;
+                const seconds = new Date().getSeconds();
+                let remaining = (currentMode === '1M') ? (60 - seconds) : ((30 - (seconds % 30)) % 30 || 30);
+                document.getElementById('timerCountdown').innerText = `⏱️ ${remaining}s`;
+                await fetchAndAnalyze();
+            }, 1000);
+        }
+    </script>
+</body>
+</html>
